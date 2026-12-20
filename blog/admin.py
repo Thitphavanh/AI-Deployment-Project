@@ -18,7 +18,7 @@ class CategoryAdmin(admin.ModelAdmin):
 class PostAdmin(SummernoteModelAdmin):
     summernote_fields = ("content",)
     list_display = ("title", "category", "author", "status", "is_featured", "published_at")
-    list_filter = ("status", "is_featured", "category", "published_at")
+    list_filter = ("status", "is_featured", "category", "series", "published_at")
     list_editable = ("status", "is_featured")
     search_fields = ("title", "excerpt", "content")
     date_hierarchy = "published_at"
@@ -27,6 +27,7 @@ class PostAdmin(SummernoteModelAdmin):
     fieldsets = (
         (None, {"fields": ("title", "slug", "category", "excerpt", "content", "thumbnail")}),
         ("การเผยแพร่", {"fields": ("status", "is_featured", "published_at", "author")}),
+        ("ชุดบทความ", {"fields": ("series", "series_order")}),
         ("ข้อมูลระบบ", {"fields": ("created_at", "updated_at"), "classes": ("collapse",)}),
     )
 

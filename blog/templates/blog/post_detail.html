@@ -26,8 +26,45 @@
     <img src="{{ post.thumbnail.url }}" alt="{{ post.title }}" class="mt-8 w-full rounded-2xl object-cover">
   {% endif %}
 
-  {# เนื้อหามาจาก Summernote ในหน้า admin (เขียนได้เฉพาะทีมงาน) #}
+  {% if series_posts|length > 1 %}
+    <details class="series-box mt-8" open>
+      <summary>
+        <span class="text-xs font-semibold uppercase tracking-wide text-emerald-700">ชุดบทความ · {{ series_posts|length }} ตอน</span>
+        <span class="block font-semibold text-slate-900">{{ post.series }}</span>
+      </summary>
+      <ol>
+        {% for p in series_posts %}
+          <li>
+            {% if p.pk == post.pk %}
+              <span class="is-current">{{ p.title }}</span>
+            {% else %}
+              <a href="{{ p.get_absolute_url }}">{{ p.title }}</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </details>
+  {% endif %}
+
+  {# เนื้อหามาจาก Summernote ในหน้า admin หรือคำสั่ง load_guides (เขียนได้เฉพาะทีมงาน) #}
   <div class="article mt-8">{{ post.content|safe }}</div>
+
+  {% if prev_post or next_post %}
+    <nav class="mt-12 grid gap-4 sm:grid-cols-2" aria-label="ตอนก่อนหน้าและตอนถัดไป">
+      {% if prev_post %}
+        <a href="{{ prev_post.get_absolute_url }}" class="series-step">
+          <span class="text-xs text-slate-500">← ตอนก่อนหน้า</span>
+          <span class="font-semibold text-slate-900">{{ prev_post.title }}</span>
+        </a>
+      {% else %}<span></span>{% endif %}
+      {% if next_post %}
+        <a href="{{ next_post.get_absolute_url }}" class="series-step text-right">
+          <span class="text-xs text-slate-500">ตอนถัดไป →</span>
+          <span class="font-semibold text-slate-900">{{ next_post.title }}</span>
+        </a>
+      {% endif %}
+    </nav>
+  {% endif %}
 
   {% if user.is_staff %}
     <p class="mt-10">

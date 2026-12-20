@@ -1,7 +1,7 @@
 # AI Deployment
 
 เว็บบทความภาษาไทยเรื่องการนำ AI และเว็บ Django ขึ้นเซิร์ฟเวอร์จริง
-สร้างด้วย **Django 5.2** · **PostgreSQL** (หรือ SQLite ตอนพัฒนา) · **Tailwind CSS ผ่าน CDN** · **Summernote** สำหรับเขียนบทความในหน้า admin
+สร้างด้วย **Django 5.2** · **SQLite** (เปลี่ยนเป็น PostgreSQL ได้ผ่าน `.env`) · **Tailwind CSS ผ่าน CDN** · **Summernote** สำหรับเขียนบทความในหน้า admin
 
 Developed by [Uncle Engineer](https://uncle-engineer.com/)
 
@@ -28,6 +28,7 @@ copy .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py seed_ai_posts --count 12
+python manage.py load_guides          # บทความคู่มือจาก blog/content/*.md
 
 # 5 รันเว็บ
 python manage.py runserver
@@ -83,7 +84,8 @@ AI-Deployment-Project/
 │   │   └── prod.py         # เซิร์ฟเวอร์: ManifestStaticFilesStorage + HTTPS ผ่าน .env
 │   ├── urls.py
 │   └── wsgi.py             # Apache2 + mod_wsgi ใช้ config.settings.prod
-├── blog/                   # models, views, admin, templates, คำสั่ง seed_ai_posts
+├── blog/                   # models, views, admin, templates, คำสั่ง seed_ai_posts / load_guides
+│   └── content/            # บทความคู่มือเป็นไฟล์ Markdown (แก้แล้วรัน load_guides --update)
 ├── templates/              # base.html, index.html, partials/, 404.html, 500.html
 ├── static/                 # css/style.css, js/main.js, img/logo.svg
 ├── docs/ai-deployment.md   # คู่มือนำขึ้นเซิร์ฟเวอร์ Apache2 + mod_wsgi
@@ -94,7 +96,7 @@ AI-Deployment-Project/
 | --- | --- |
 | `/` | หน้าแรก: บทความแนะนำ บทความล่าสุด หมวดหมู่ |
 | `/blog/` | บทความทั้งหมด ค้นหา `?q=` กรองหมวด `?category=` แบ่งหน้า |
-| `/blog/<slug>/` | อ่านบทความ (ฉบับร่างเห็นเฉพาะทีมงาน) |
+| `/blog/<slug>/` | อ่านบทความ (ฉบับร่างเห็นเฉพาะทีมงาน) บทความที่อยู่ในชุดมีกล่อง "ในชุดนี้" และปุ่มตอนก่อน/ถัดไป |
 | `/admin/` | หลังบ้าน เขียนบทความด้วย Summernote |
 
 ---
@@ -107,10 +109,26 @@ AI-Deployment-Project/
 
 - [ ] ตั้ง `DJANGO_SECRET_KEY` ใหม่ใน `.env` บนเซิร์ฟเวอร์ (prod จะไม่ยอมรันถ้ายังเป็นค่าตัวอย่าง)
 - [ ] `DJANGO_DEBUG=false` และ `DJANGO_ALLOWED_HOSTS` เป็นโดเมนและ IP จริง (ห้ามใส่ `*`)
-- [ ] ใช้ PostgreSQL: ใส่ `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`
-- [ ] `chmod 600 .env`
+- [ ] ใช้ SQLite: เว้น `POSTGRES_DB` ว่างใน `.env` แล้ว `chmod 600 .env db.sqlite3`
 - [ ] ตั้ง `DJANGO_SETTINGS_MODULE=config.settings.prod` ให้ทุกคำสั่ง `manage.py` แล้วรัน `collectstatic`
 - [ ] หลังติด SSL: `DJANGO_SECURE_COOKIES=true`, `DJANGO_SECURE_SSL_REDIRECT=true`, `DJANGO_HSTS_SECONDS=3600`
       และ `DJANGO_CSRF_TRUSTED_ORIGINS=https://<โดเมน>,https://www.<โดเมน>`
 - [ ] `python manage.py check --deploy` เหลือแค่ `W005` และ `W021`
 - [ ] ตั้ง cron สำรองฐานข้อมูลและโฟลเดอร์ `media/`
+
+## เพิ่มบทความแบบไฟล์ Markdown
+
+วางไฟล์ `.md` ใน `blog/content/` (ชื่อไฟล์ขึ้นต้นด้วยตัวเลขเพื่อเรียงลำดับ) โดยขึ้นต้นด้วย:
+
+```text
+---
+title: หัวข้อบทความ
+slug: url-ภาษาอังกฤษ
+category: deployment        # deployment / server / ai / security
+series: ชื่อชุดบทความ         # ไม่บังคับ — ตอนต่อกันใส่ชื่อเดียวกัน
+order: 1                    # ลำดับในชุด
+excerpt: สรุปสั้น
+---
+```
+
+แล้วรัน `python manage.py load_guides` (บทความที่มีอยู่แล้วจะข้าม ใส่ `--update` เพื่อเขียนทับ)

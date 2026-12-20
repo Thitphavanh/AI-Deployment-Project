@@ -1,7 +1,7 @@
 # คู่มือนำ test-ai-deployment ขึ้นเซิร์ฟเวอร์ด้วย Apache2 + mod_wsgi
 
 เอกสารนี้พาทำตั้งแต่เซิร์ฟเวอร์เปล่า จนเปิดใช้งานที่ `http://159.65.xxx.xxx/` ได้
-โดยใช้ **Apache2 + mod_wsgi** และฐานข้อมูล **PostgreSQL** (อ่านค่าจาก `.env` ใน `config/settings/base.py`)
+โดยใช้ **Apache2 + mod_wsgi** และฐานข้อมูล **SQLite** (ไฟล์ `db.sqlite3` ในโฟลเดอร์โปรเจกต์ ไม่ต้องติดตั้งเซิร์ฟเวอร์ฐานข้อมูลเพิ่ม)
 เข้าใช้งานผ่าน **IP** ก่อน จากนั้นผูกโดเมน **test-ai-deployment.com** และติด SSL ในข้อ 14
 
 **ข้อมูลหลักที่ใช้ในคู่มือนี้**
@@ -16,7 +16,7 @@
 | virtualenv                        | `/home/test-ai-deployment/venv`                                                                             |
 | ไฟล์ settings                 | `config/settings/prod.py` (อ่านค่าจาก `.env`)                                            |
 | ไฟล์ WSGI                     | `config/wsgi.py`                                                                                     |
-| ฐานข้อมูล                | PostgreSQL — database `test-ai-deployment`, user `test-ai-deployment` (ข้อ 4)                                |
+| ฐานข้อมูล                | SQLite — `/home/test-ai-deployment/test-ai-deployment/db.sqlite3` (สร้างเองตอน migrate ในข้อ 8) |
 | Git repo                          | `<URL ของ git repo>` (ใส่ URL จริงของโปรเจกต์)                                  |
 
 > **แนะนำ Ubuntu 24.04 ขึ้นไป** (Python 3.12) — Django 5.2 ต้องใช้ Python 3.10 ขึ้นไป
@@ -214,28 +214,6 @@ cd ~
 python3 -m venv venv
 ```
 
-### ติดตั้ง PostgreSQL และสร้างฐานข้อมูล
-
-```bash
-sudo apt install -y postgresql postgresql-client
-sudo -u postgres psql <<'SQL'
-CREATE USER "test-ai-deployment" WITH PASSWORD 'xxxxxxxxxx';
-CREATE DATABASE "test-ai-deployment" OWNER "test-ai-deployment" ENCODING 'UTF8';
-ALTER ROLE "test-ai-deployment" SET client_encoding TO 'utf8';
-ALTER ROLE "test-ai-deployment" SET timezone TO 'Asia/Bangkok';
-SQL
-```
-
-> เปลี่ยน `xxxxxxxxxx` เป็นรหัสผ่านที่เดายาก แล้วจดไว้ใส่ `POSTGRES_PASSWORD` ใน `.env` (ข้อ 7)
-> สร้างรหัสสุ่มได้ด้วย `openssl rand -base64 24`
-> PostgreSQL ฟังแค่ `127.0.0.1` เป็นค่าเริ่มต้น **ไม่ต้องเปิดพอร์ต 5432 ใน UFW**
-
-ตรวจว่าเข้าได้:
-
-```bash
-psql -h 127.0.0.1 -U test-ai-deployment -d test-ai-deployment -c "SELECT version();"
-```
-
 ## 5. ดึงโปรเจกต์ลงเซิร์ฟเวอร์ด้วย Git Clone
 
 ```bash
@@ -302,9 +280,6 @@ chmod 600 .env            # อ่านได้เฉพาะเจ้าข�
 | `DJANGO_SECRET_KEY`    | คีย์ใหม่จากคำสั่งด้านบน                                |
 | `DJANGO_DEBUG`         | `false`                                                                     |
 | `DJANGO_ALLOWED_HOSTS` | `test-ai-deployment.com,www.test-ai-deployment.com,159.65.xxx.xxx` (ห้ามใส่ `*`) |
-| `POSTGRES_DB`          | `test-ai-deployment`                                                               |
-| `POSTGRES_USER`        | `test-ai-deployment`                                                               |
-| `POSTGRES_PASSWORD`    | รหัสผ่านที่ตั้งตอนสร้าง user ในข้อ 4              |
 
 ไฟล์ `.env` ที่ได้ (ส่วนสำคัญ):
 
@@ -314,14 +289,11 @@ DJANGO_DEBUG=false
 DJANGO_ALLOWED_HOSTS=test-ai-deployment.com,www.test-ai-deployment.com,159.65.xxx.xxx
 DJANGO_CSRF_TRUSTED_ORIGINS=https://test-ai-deployment.com,https://www.test-ai-deployment.com
 
-POSTGRES_DB=test-ai-deployment
-POSTGRES_USER=test-ai-deployment
-POSTGRES_PASSWORD=<รหัสผ่านจากข้อ 4>
-POSTGRES_HOST=127.0.0.1
-POSTGRES_PORT=5432
+# เว้นว่าง = ใช้ SQLite (db.sqlite3)
+POSTGRES_DB=
 ```
 
-> ถ้าเว้น `POSTGRES_DB` ว่างไว้ Django จะกลับไปใช้ SQLite (`db.sqlite3`) — ใช้ตอนพัฒนาในเครื่อง
+> `POSTGRES_DB` ต้องเว้นว่างไว้ Django จึงจะใช้ SQLite
 
 `STATIC_ROOT` (`staticfiles/`) และ `MEDIA_ROOT` (`media/`) ตั้งไว้ใน `config/settings/base.py` แล้ว ไม่ต้องแก้อะไร
 
@@ -356,29 +328,13 @@ python manage.py createsuperuser
 python manage.py seed_ai_posts --count 12 --author <username ที่สร้างไว้>
 ```
 
-### ย้ายข้อมูลจาก SQLite เดิม (ถ้าเคยรันด้วย SQLite มาก่อน)
-
-ถ้าเซิร์ฟเวอร์ (หรือเครื่องเรา) มีข้อมูลใน `db.sqlite3` อยู่แล้ว ให้ย้ายเข้า PostgreSQL แทนการสร้างใหม่
-ทำ **ก่อน** `createsuperuser` ด้านบน (superuser เดิมจะย้ายมาด้วย):
+ใส่บทความคู่มือ (ชุด Deploy และ SSH จาก Windows จากไฟล์ใน `blog/content/`):
 
 ```bash
-source ~/venv/bin/activate
-cd ~/test-ai-deployment
-
-# 1) ดึงข้อมูลออกจาก SQLite (เว้น POSTGRES_DB ชั่วคราวเพื่อให้ Django อ่าน db.sqlite3)
-POSTGRES_DB= python manage.py dumpdata --natural-foreign --natural-primary \
-    --exclude contenttypes --exclude auth.permission --exclude admin.logentry \
-    --exclude sessions --indent 2 > ~/sqlite-dump.json
-
-# 2) สร้างตารางใน PostgreSQL แล้วโหลดข้อมูลเข้า
-python manage.py migrate
-python manage.py loaddata ~/sqlite-dump.json
-
-# 3) เก็บไฟล์ SQLite เดิมไว้เป็นสำรอง
-mkdir -p ~/backups && mv db.sqlite3 ~/backups/db-before-postgres.sqlite3
+python manage.py load_guides --author <username ที่สร้างไว้>
 ```
 
-> ถ้า `loaddata` ขึ้น error เรื่อง unique / ซ้ำ ให้ลบฐานข้อมูลแล้วสร้างใหม่ตามข้อ 4 แล้วลองอีกครั้ง
+> แก้ไฟล์ `.md` แล้วอยากให้เว็บอัปเดตตาม ให้ `git pull` แล้วรัน `load_guides --update`
 
 ตรวจความพร้อมก่อนเปิดใช้จริง:
 
@@ -481,8 +437,12 @@ sudo chmod -R 775 media
 sudo chown -R test-ai-deployment:www-data staticfiles
 sudo chmod -R 755 staticfiles
 
-# .env มีรหัสผ่านฐานข้อมูล — อ่านได้เฉพาะผู้ใช้ test-ai-deployment (daemon ของ Django)
+# .env มี SECRET_KEY — อ่านได้เฉพาะผู้ใช้ test-ai-deployment (daemon ของ Django)
 chmod 600 .env
+
+# ฐานข้อมูล SQLite — daemon รันเป็นผู้ใช้ test-ai-deployment จึงอ่าน/เขียนไฟล์นี้ได้ คนอื่นห้ามอ่าน
+sudo chown test-ai-deployment:test-ai-deployment db.sqlite3
+chmod 600 db.sqlite3
 
 # ปิดพอร์ต 8000
 sudo ufw delete allow 8000
@@ -526,26 +486,20 @@ crontab -e
 เพิ่ม:
 
 ```cron
-# สำรองฐานข้อมูล PostgreSQL ทุกคืน ตี 2 (เก็บ 14 วัน)
-0 2 * * * pg_dump -h 127.0.0.1 -U test-ai-deployment -Fc test-ai-deployment > /home/test-ai-deployment/backups/db-$(date +\%F).dump && find /home/test-ai-deployment/backups -name 'db-*.dump' -mtime +14 -delete
+# สำรองฐานข้อมูล SQLite ทุกคืน ตี 2 (เก็บ 14 วัน) — .backup ปลอดภัยแม้เว็บกำลังเขียนอยู่
+0 2 * * * sqlite3 /home/test-ai-deployment/test-ai-deployment/db.sqlite3 ".backup '/home/test-ai-deployment/backups/db-$(date +\%F).sqlite3'" && find /home/test-ai-deployment/backups -name 'db-*.sqlite3' -mtime +14 -delete
 # สำรองรูปที่อัปโหลด ทุกวันอาทิตย์ ตี 3
 0 3 * * 0 tar -czf /home/test-ai-deployment/backups/media-$(date +\%F).tar.gz -C /home/test-ai-deployment/test-ai-deployment media
 ```
 
-> cron รันโดยไม่มีคนพิมพ์รหัสผ่าน จึงต้องเก็บรหัสไว้ใน `~/.pgpass` ก่อน (ทำครั้งเดียว):
->
-> ```bash
-> echo "127.0.0.1:5432:test-ai-deployment:test-ai-deployment:<รหัสผ่านจากข้อ 4>" > ~/.pgpass
-> chmod 600 ~/.pgpass
-> ```
->
 > ควรคัดลอกไฟล์สำรองเก็บนอกเซิร์ฟเวอร์ด้วย
 >
 > กู้คืนฐานข้อมูล:
 >
 > ```bash
 > sudo systemctl stop apache2
-> pg_restore -h 127.0.0.1 -U test-ai-deployment -d test-ai-deployment --clean --if-exists /home/test-ai-deployment/backups/db-YYYY-MM-DD.dump
+> cp /home/test-ai-deployment/backups/db-YYYY-MM-DD.sqlite3 /home/test-ai-deployment/test-ai-deployment/db.sqlite3
+> chmod 600 /home/test-ai-deployment/test-ai-deployment/db.sqlite3
 > sudo systemctl start apache2
 > ```
 
@@ -570,7 +524,7 @@ dig +short www.test-ai-deployment.com
 **14.2 เพิ่มโดเมนใน `.env`:**
 
 ```ini
-ALLOWED_HOSTS=test-ai-deployment.com,www.test-ai-deployment.com,159.65.xxx.xxx
+DJANGO_ALLOWED_HOSTS=test-ai-deployment.com,www.test-ai-deployment.com,159.65.xxx.xxx
 ```
 
 **14.3 เพิ่มโดเมนใน Apache** — `sudo nano /etc/apache2/sites-available/test-ai-deployment.conf` แก้ `ServerName` ใน `<VirtualHost *:80>` เป็น:

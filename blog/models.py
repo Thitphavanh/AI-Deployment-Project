@@ -68,6 +68,9 @@ class Post(models.Model):
                                   validators=[validate_image_size])
     status = models.CharField("สถานะ", max_length=10, choices=Status.choices, default=Status.DRAFT)
     is_featured = models.BooleanField("บทความแนะนำ", default=False)
+    series = models.CharField("ชุดบทความ", max_length=120, blank=True, db_index=True,
+                              help_text="บทความที่เป็นตอนต่อกัน ใส่ชื่อชุดเดียวกันทุกตอน")
+    series_order = models.PositiveSmallIntegerField("ลำดับในชุด", default=0)
     published_at = models.DateTimeField("วันที่เผยแพร่", default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

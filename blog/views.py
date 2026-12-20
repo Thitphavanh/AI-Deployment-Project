@@ -47,12 +47,26 @@ def post_detail(request, slug):
     is_live = Post.objects.published().filter(pk=post.pk).exists()
     if not is_live and not request.user.is_staff:
         raise Http404
+    series_posts, prev_post, next_post = [], None, None
+    if post.series:
+        series_posts = list(
+            Post.objects.published().filter(series=post.series).order_by("series_order", "pk")
+        )
+        ids = [p.pk for p in series_posts]
+        if post.pk in ids:
+            i = ids.index(post.pk)
+            prev_post = series_posts[i - 1] if i > 0 else None
+            next_post = series_posts[i + 1] if i + 1 < len(series_posts) else None
     related = (
-        Post.objects.published().filter(category=post.category).exclude(pk=post.pk)[:3]
+        Post.objects.published().filter(category=post.category)
+        .exclude(pk=post.pk).exclude(pk__in=[p.pk for p in series_posts])[:3]
         if post.category else []
     )
     return render(request, "blog/post_detail.html", {
         "post": post,
         "related": related,
+        "series_posts": series_posts,
+        "prev_post": prev_post,
+        "next_post": next_post,
         "is_preview": not is_live,
     })

@@ -36,6 +36,31 @@ class BlogTests(TestCase):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get(draft.get_absolute_url()).status_code, 200)
 
+    def test_load_guides(self):
+        from blog.management.commands.load_guides import CONTENT_DIR
+        n_files = len(list(CONTENT_DIR.glob("*.md")))
+        before = Post.objects.count()
+        call_command("load_guides", author="admin", verbosity=0)
+        self.assertEqual(Post.objects.count(), before + n_files)
+        # รันซ้ำไม่สร้างซ้ำ
+        call_command("load_guides", author="admin", verbosity=0)
+        self.assertEqual(Post.objects.count(), before + n_files)
+
+        overview = Post.objects.get(slug="deploy-django-apache-guide")
+        part1 = Post.objects.get(slug="deploy-1-ssh-key")
+        self.assertIn("<table>", overview.content)
+        self.assertIn("<pre><code", part1.content)
+        r = self.client.get(part1.get_absolute_url())
+        self.assertContains(r, "ชุดบทความ")
+        self.assertContains(r, overview.get_absolute_url())   # ตอนก่อนหน้า
+        self.assertContains(r, "deploy-2-server-setup")       # ตอนถัดไป
+
+        # --update เขียนทับเนื้อหาที่แก้ไว้
+        Post.objects.filter(pk=part1.pk).update(content="<p>edited</p>")
+        call_command("load_guides", author="admin", update=True, verbosity=0)
+        part1.refresh_from_db()
+        self.assertIn("ssh-keygen", part1.content)
+
     def test_thai_title_gets_slug(self):
         post = Post.objects.create(title="ทดสอบภาษาไทย", content="<p>x</p>", author=self.user)
         self.assertTrue(post.slug.startswith("post-"))

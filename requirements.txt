@@ -3,3 +3,4 @@ django-summernote>=0.8.20
 Pillow>=10.0
 psycopg[binary]>=3.2
 python-dotenv>=1.0
+Markdown>=3.6

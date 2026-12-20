@@ -135,3 +135,48 @@ code, pre, .font-mono {
   color: #e2e8f0;
 }
 .article iframe { width: 100%; aspect-ratio: 16 / 9; border-radius: 0.75rem; }
+
+/* ===== ตารางในบทความ ===== */
+.article table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.article th, .article td {
+  border: 1px solid #e2e8f0;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+.article th { background: #f1f5f9; font-weight: 600; color: var(--ink); }
+.article tr:nth-child(even) td { background: #f8fafc; }
+.article blockquote { background: #f0fdf4; border-radius: 0 0.5rem 0.5rem 0; padding: 0.75rem 1rem; }
+.article blockquote > * + * { margin-top: 0.5em; }
+
+/* ===== ชุดบทความ ===== */
+.series-box {
+  border: 1px solid #d1fae5;
+  border-radius: 1rem;
+  background: #fff;
+  padding: 1rem 1.25rem;
+}
+.series-box summary { cursor: pointer; list-style: none; }
+.series-box summary::-webkit-details-marker { display: none; }
+.series-box ol { margin-top: 0.75rem; list-style: decimal; padding-left: 1.5rem; color: #475569; }
+.series-box li { padding: 0.2rem 0; }
+.series-box a { color: #334155; }
+.series-box a:hover { color: var(--brand-dark); text-decoration: underline; }
+.series-box .is-current { font-weight: 600; color: var(--brand-dark); }
+
+.series-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #fff;
+  padding: 1rem 1.25rem;
+}
+.series-step:hover { border-color: var(--brand); }
