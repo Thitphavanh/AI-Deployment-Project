@@ -1,0 +1,22 @@
+<article class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+  <a href="{{ post.get_absolute_url }}" class="block aspect-[16/9] overflow-hidden bg-slate-900">
+    {% if post.thumbnail %}
+      <img src="{{ post.thumbnail.url }}" alt="{{ post.title }}" loading="lazy"
+           class="h-full w-full object-cover transition group-hover:scale-105">
+    {% else %}
+      <div class="thumb-placeholder flex h-full w-full items-end p-4">
+        <span class="font-mono text-xs text-emerald-300">$ deploy {{ post.category.slug|default:"ai" }}</span>
+      </div>
+    {% endif %}
+  </a>
+  <div class="flex flex-1 flex-col gap-2 p-5">
+    {% if post.category %}
+      <a href="{{ post.category.get_absolute_url }}" class="text-xs font-semibold uppercase tracking-wide text-emerald-700">{{ post.category.name }}</a>
+    {% endif %}
+    <h3 class="text-lg font-semibold leading-snug text-slate-900">
+      <a href="{{ post.get_absolute_url }}" class="hover:text-emerald-700">{{ post.title }}</a>
+    </h3>
+    <p class="line-clamp-3 text-sm text-slate-600">{{ post.excerpt }}</p>
+    <p class="mt-auto pt-2 text-xs text-slate-400">{{ post.published_at|date:"j M Y" }} · อ่าน {{ post.reading_minutes }} นาที</p>
+  </div>
+</article>

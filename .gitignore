@@ -1,0 +1,27 @@
+# ความลับ — ห้ามขึ้น GitHub
+.env
+*.pem
+*.ppk
+id_rsa
+id_rsa.pub
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+*.log
+
+# เครื่องมือ / ระบบ
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

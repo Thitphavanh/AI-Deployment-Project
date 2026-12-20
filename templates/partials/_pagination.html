@@ -1,0 +1,11 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="mt-10 flex items-center justify-center gap-2 text-sm" aria-label="เปลี่ยนหน้า">
+  {% if page_obj.has_previous %}
+    <a class="page-btn" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}{% if category %}category={{ category.slug }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">← ก่อนหน้า</a>
+  {% endif %}
+  <span class="px-3 text-slate-500">หน้า {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+    <a class="page-btn" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}{% if category %}category={{ category.slug }}&amp;{% endif %}page={{ page_obj.next_page_number }}">ถัดไป →</a>
+  {% endif %}
+</nav>
+{% endif %}
